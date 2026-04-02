@@ -1,0 +1,69 @@
+# AI<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>顔診断アプリ</title>
+    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+    <style>
+        body { text-align: center; font-family: sans-serif; background: #f0f2f5; }
+        #video, #canvas { width: 100%; max-width: 400px; border-radius: 10px; }
+        .btn { padding: 15px 30px; font-size: 18px; background: #06C755; color: white; border: none; border-radius: 50px; cursor: pointer; }
+        #result { font-size: 24px; font-weight: bold; color: #ff4757; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <h2>AI顔診断</h2>
+    <video id="video" autoplay playsinline></video>
+    <canvas id="canvas" style="display:none;"></canvas>
+    <br><br>
+    <button class="btn" onclick="takePhoto()">写真を撮って診断する</button>
+    <div id="result"></div>
+
+    <script>
+        // LIFFの初期化
+        async function initLiff() {
+            await liff.init({ liffId: "2009677063" }); // LINEで発行したLIFF IDを入力
+        }
+        initLiff();
+
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const resultDiv = document.getElementById('result');
+
+        // カメラの起動
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } })
+            .then(stream => { video.srcObject = stream; });
+
+        function takePhoto() {
+            const context = canvas.getContext('2d');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            // 簡易点数ロジック（実際はここで顔認識ライブラリを呼び出す）
+            const score = Math.floor(Math.random() * (95 - 70 + 1)) + 70;
+            resultDiv.innerText = `あなたの顔の点数は ${score}点 です！`;
+
+            // 画像をLINEトークに送信
+            sendToLine();
+        }
+
+        async function sendToLine() {
+            if (!liff.isLoggedIn()) {
+                liff.login();
+                return;
+            }
+
+            // 本来は画像を一度サーバーにアップしてURLにする必要がありますが、
+            // 「メッセージとして文字を送る」ことで、GAS側でユーザーを特定しやすくします。
+            liff.sendMessages([{
+                type: 'text',
+                text: '診断が完了しました！写真を確認してください。'
+            }]).then(() => {
+                alert('LINEに結果を送信しました（写真はトークルームに貼ってください）');
+            });
+        }
+    </script>
+</body>
+</html>
